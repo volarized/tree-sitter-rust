@@ -285,9 +285,22 @@ module.exports = grammar({
       $.extern_modifier,
       choice(
         ';',
-        field('body', $.declaration_list),
+        field('body', alias($.foreign_declaration_list, $.declaration_list)),
       ),
     ),
+
+    foreign_declaration_list: $ => seq(
+      '{',
+      repeat(choice($._declaration_statement, $.extern_type_item)),
+      '}',
+    ),
+
+    extern_type_item: $ => prec(1, seq(
+      optional($.visibility_modifier),
+      'type',
+      field('name', $._type_identifier),
+      ';',
+    )),
 
     declaration_list: $ => seq(
       '{',
@@ -979,6 +992,7 @@ module.exports = grammar({
       field('macro', choice(
         $.scoped_identifier,
         $.identifier,
+        alias('try', $.identifier),
         $._reserved_identifier,
       )),
       '!',
@@ -1440,6 +1454,7 @@ module.exports = grammar({
     ),
 
     field_pattern: $ => seq(
+      repeat($.attribute_item),
       optional('ref'),
       optional($.mutable_specifier),
       choice(
