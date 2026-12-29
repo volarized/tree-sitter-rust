@@ -1,0 +1,31 @@
+==================
+Empty supertrait list before a higher-ranked where bound
+==================
+
+pub trait Café: where for<'a> &'a Self: IntoIterator { fn open(&self); }
+
+---
+
+(source_file
+  (trait_item
+    (visibility_modifier)
+    name: (type_identifier)
+    (where_clause
+      (where_predicate
+        left: (higher_ranked_trait_bound
+          type_parameters: (type_parameters
+            (lifetime_parameter
+              name: (lifetime
+                (identifier))))
+          type: (reference_type
+            (lifetime
+              (identifier))
+            type: (type_identifier)))
+        bounds: (trait_bounds
+          (type_identifier))))
+    body: (declaration_list
+      (function_signature_item
+        name: (identifier)
+        parameters: (parameters
+          (self_parameter
+            (self)))))))

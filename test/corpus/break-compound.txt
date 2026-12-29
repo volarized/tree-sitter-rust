@@ -1,0 +1,164 @@
+==================
+Double reference in a break statement
+==================
+
+fn f() { loop { break && x; } }
+
+---
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (loop_expression
+          body: (block
+            (expression_statement
+              (break_expression
+                (reference_expression
+                  value: (reference_expression
+                    value: (identifier)))))))))))
+
+==================
+Labelled break with a double reference
+==================
+
+fn f() { 'a: loop { break 'a &&mut x; } }
+
+---
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          body: (block
+            (expression_statement
+              (break_expression
+                (label
+                  (identifier))
+                (reference_expression
+                  value: (reference_expression
+                    (mutable_specifier)
+                    value: (identifier)))))))))))
+
+==================
+Closure as a break value
+==================
+
+fn f() { loop { break || f(); } }
+
+---
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (loop_expression
+          body: (block
+            (expression_statement
+              (break_expression
+                (closure_expression
+                  parameters: (closure_parameters)
+                  body: (call_expression
+                    function: (identifier)
+                    arguments: (arguments)))))))))))
+
+==================
+Closure as a labelled break value
+==================
+
+fn f() { 'a: loop { break 'a || f(); } }
+
+---
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          body: (block
+            (expression_statement
+              (break_expression
+                (label
+                  (identifier))
+                (closure_expression
+                  parameters: (closure_parameters)
+                  body: (call_expression
+                    function: (identifier)
+                    arguments: (arguments)))))))))))
+
+==================
+Qualified path as a break value
+==================
+
+fn f() { loop { break <<T as A>::B>::make(); } }
+
+---
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (loop_expression
+          body: (block
+            (expression_statement
+              (break_expression
+                (call_expression
+                  function: (scoped_identifier
+                    path: (bracketed_type
+                      (scoped_type_identifier
+                        path: (bracketed_type
+                          (qualified_type
+                            type: (type_identifier)
+                            alias: (type_identifier)))
+                        name: (type_identifier)))
+                    name: (identifier))
+                  arguments: (arguments))))))))))
+
+==================
+Qualified path as a labelled break value
+==================
+
+fn f() { 'a: loop { break 'a <<T as A>::B>::make(); } }
+
+---
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          body: (block
+            (expression_statement
+              (break_expression
+                (label
+                  (identifier))
+                (call_expression
+                  function: (scoped_identifier
+                    path: (bracketed_type
+                      (scoped_type_identifier
+                        path: (bracketed_type
+                          (qualified_type
+                            type: (type_identifier)
+                            alias: (type_identifier)))
+                        name: (type_identifier)))
+                    name: (identifier))
+                  arguments: (arguments))))))))))

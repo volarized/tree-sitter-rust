@@ -14,6 +14,10 @@ enum TokenType {
     BLOCK_INNER_DOC_MARKER,
     BLOCK_COMMENT_CONTENT,
     LINE_DOC_CONTENT,
+    BREAK_BEFORE_BRACE,
+    BREAK_AMPERSAND,
+    BREAK_PIPE,
+    BREAK_ANGLE,
     ERROR_SENTINEL
 };
 
@@ -84,6 +88,7 @@ static inline bool scan_raw_string_start(Scanner *scanner, TSLexer *lexer) {
     advance(lexer);
     scanner->opening_hash_count = opening_hash_count;
 
+    lexer->mark_end(lexer);
     lexer->result_symbol = RAW_STRING_LITERAL_START;
     return true;
 }
@@ -116,6 +121,7 @@ static inline bool scan_raw_string_end(Scanner *scanner, TSLexer *lexer) {
     for (unsigned i = 0; i < scanner->opening_hash_count; i++) {
         advance(lexer);
     }
+    lexer->mark_end(lexer);
     lexer->result_symbol = RAW_STRING_LITERAL_END;
     return true;
 }
@@ -378,8 +384,36 @@ bool tree_sitter_rust_external_scanner_scan(void *payload, TSLexer *lexer, const
         return process_line_doc_content(lexer);
     }
 
+    if (valid_symbols[BREAK_BEFORE_BRACE]) {
+        lexer->mark_end(lexer);
+    }
     while (iswspace(lexer->lookahead)) {
         skip(lexer);
+    }
+    if (valid_symbols[BREAK_BEFORE_BRACE] && lexer->lookahead == '{') {
+        lexer->result_symbol = BREAK_BEFORE_BRACE;
+        return true;
+    }
+
+    // A compound operator cannot begin the value, but its first character
+    // can start a reference, a closure, or a qualified path.
+    if (valid_symbols[BREAK_BEFORE_BRACE]) {
+        int32_t first = lexer->lookahead;
+        if ((first == '&' && valid_symbols[BREAK_AMPERSAND]) ||
+            (first == '|' && valid_symbols[BREAK_PIPE]) ||
+            (first == '<' && valid_symbols[BREAK_ANGLE])) {
+            advance(lexer);
+            lexer->mark_end(lexer);
+            if (lexer->lookahead == first) {
+                switch (first) {
+                    case '&': lexer->result_symbol = BREAK_AMPERSAND; break;
+                    case '|': lexer->result_symbol = BREAK_PIPE; break;
+                    case '<': lexer->result_symbol = BREAK_ANGLE; break;
+                }
+                return true;
+            }
+            return false;
+        }
     }
 
     if (valid_symbols[RAW_STRING_LITERAL_START] &&

@@ -1,0 +1,22 @@
+==================
+Break with an inclusive range
+==================
+
+fn f() { loop { break ..=end(); } }
+
+---
+
+(source_file
+  (function_item
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (loop_expression
+          body: (block
+            (expression_statement
+              (break_expression
+                (range_expression
+                  (call_expression
+                    function: (identifier)
+                    arguments: (arguments)))))))))))

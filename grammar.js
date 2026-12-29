@@ -77,6 +77,10 @@ module.exports = grammar({
     $._inner_block_doc_comment_marker,
     $._block_comment_content,
     $._line_doc_content,
+    $._break_before_brace,
+    $._break_ampersand,
+    $._break_pipe,
+    $._break_angle,
     $._error_sentinel,
   ],
 
@@ -527,7 +531,7 @@ module.exports = grammar({
       'trait',
       field('name', $._type_identifier),
       field('type_parameters', optional($.type_parameters)),
-      field('bounds', optional($.trait_bounds)),
+      optional(choice(field('bounds', $.trait_bounds), ':')),
       optional($.where_clause),
       field('body', $.declaration_list),
     ),
@@ -758,7 +762,7 @@ module.exports = grammar({
     ),
 
     bracketed_type: $ => seq(
-      '<',
+      choice('<', alias($._break_angle, '<')),
       choice(
         $._type,
         $.qualified_type,
@@ -1049,7 +1053,7 @@ module.exports = grammar({
     range_expression: $ => prec.left(PREC.range, choice(
       seq($._expression, choice('..', '...', '..='), $._expression),
       seq($._expression, '..'),
-      seq('..', $._expression),
+      seq(choice('..', '..='), $._expression),
       '..',
     )),
 
@@ -1064,7 +1068,7 @@ module.exports = grammar({
     )),
 
     reference_expression: $ => prec(PREC.unary, seq(
-      '&',
+      choice('&', alias($._break_ampersand, '&')),
       choice(
         seq('raw', choice('const', $.mutable_specifier)),
         optional($.mutable_specifier),
@@ -1321,7 +1325,7 @@ module.exports = grammar({
     )),
 
     closure_parameters: $ => seq(
-      '|',
+      choice('|', alias($._break_pipe, '|')),
       sepBy(',', choice(
         $._pattern,
         $.parameter,
@@ -1331,7 +1335,13 @@ module.exports = grammar({
 
     label: $ => seq('\'', $.identifier),
 
-    break_expression: $ => prec.left(seq('break', optional($.label), optional($._expression))),
+    break_expression: $ => choice(
+      // A following brace can start the body of an if, while, for or match.
+      // Let the surrounding grammar end the break before that brace.
+      prec.left(seq('break', optional($.label), $._break_before_brace, optional($._expression))),
+      prec.left(seq('break', optional($.label), $._expression)),
+      prec(-1, seq('break', optional($.label))),
+    ),
 
     continue_expression: $ => prec.left(seq('continue', optional($.label))),
 

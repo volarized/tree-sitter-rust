@@ -1,0 +1,455 @@
+==================
+Break values starting with operators
+==================
+
+fn reported() {
+    'found: { break 'found &mut list[size()]; };
+    loop { break &mut list[size()]; };
+    'found: { break 'found &raw mut list[size()]; };
+    'found: { break 'found &mut Item { v: late() }; };
+    'found: { break 'found [late(), late()]; };
+    'found: { break 'found <Item>::build(late()); };
+    'found: { break 'found &mut *make(list); };
+}
+
+---
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (expression_statement
+        (block
+          (label
+            (identifier))
+          (expression_statement
+            (break_expression
+              (label
+                (identifier))
+              (reference_expression
+                (mutable_specifier)
+                (index_expression
+                  (identifier)
+                  (call_expression
+                    (identifier)
+                    (arguments))))))))
+      (empty_statement)
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (break_expression
+                (reference_expression
+                  (mutable_specifier)
+                  (index_expression
+                    (identifier)
+                    (call_expression
+                      (identifier)
+                      (arguments)))))))))
+      (empty_statement)
+      (expression_statement
+        (block
+          (label
+            (identifier))
+          (expression_statement
+            (break_expression
+              (label
+                (identifier))
+              (reference_expression
+                (mutable_specifier)
+                (index_expression
+                  (identifier)
+                  (call_expression
+                    (identifier)
+                    (arguments))))))))
+      (empty_statement)
+      (expression_statement
+        (block
+          (label
+            (identifier))
+          (expression_statement
+            (break_expression
+              (label
+                (identifier))
+              (reference_expression
+                (mutable_specifier)
+                (struct_expression
+                  (type_identifier)
+                  (field_initializer_list
+                    (field_initializer
+                      (field_identifier)
+                      (call_expression
+                        (identifier)
+                        (arguments))))))))))
+      (empty_statement)
+      (expression_statement
+        (block
+          (label
+            (identifier))
+          (expression_statement
+            (break_expression
+              (label
+                (identifier))
+              (array_expression
+                (call_expression
+                  (identifier)
+                  (arguments))
+                (call_expression
+                  (identifier)
+                  (arguments)))))))
+      (empty_statement)
+      (expression_statement
+        (block
+          (label
+            (identifier))
+          (expression_statement
+            (break_expression
+              (label
+                (identifier))
+              (call_expression
+                (scoped_identifier
+                  (bracketed_type
+                    (type_identifier))
+                  (identifier))
+                (arguments
+                  (call_expression
+                    (identifier)
+                    (arguments))))))))
+      (empty_statement)
+      (expression_statement
+        (block
+          (label
+            (identifier))
+          (expression_statement
+            (break_expression
+              (label
+                (identifier))
+              (reference_expression
+                (mutable_specifier)
+                (unary_expression
+                  (call_expression
+                    (identifier)
+                    (arguments
+                      (identifier)))))))))
+      (empty_statement))))
+
+==================
+Break values with and without blocks
+==================
+
+fn other_values() {
+    loop { break first() + second(); };
+    loop { break { block_value() }; };
+    loop { break if flag { yes() } else { no() }; };
+    loop { break (Item { v: late() }); };
+    loop { break async { value().await }; };
+}
+
+---
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (break_expression
+                (binary_expression
+                  (call_expression
+                    (identifier)
+                    (arguments))
+                  (call_expression
+                    (identifier)
+                    (arguments))))))))
+      (empty_statement)
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (break_expression
+                (block
+                  (call_expression
+                    (identifier)
+                    (arguments))))))))
+      (empty_statement)
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (break_expression
+                (if_expression
+                  (identifier)
+                  (block
+                    (call_expression
+                      (identifier)
+                      (arguments)))
+                  (else_clause
+                    (block
+                      (call_expression
+                        (identifier)
+                        (arguments))))))))))
+      (empty_statement)
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (break_expression
+                (parenthesized_expression
+                  (struct_expression
+                    (type_identifier)
+                    (field_initializer_list
+                      (field_initializer
+                        (field_identifier)
+                        (call_expression
+                          (identifier)
+                          (arguments)))))))))))
+      (empty_statement)
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (break_expression
+                (async_block
+                  (block
+                    (await_expression
+                      (call_expression
+                        (identifier)
+                        (arguments))))))))))
+      (empty_statement))))
+
+==================
+Break without a value
+==================
+
+fn empty() {
+    loop { break; }
+    'a: loop { break 'a; }
+    loop { match next() { _ => break, } }
+}
+
+---
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (break_expression)))))
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          (block
+            (expression_statement
+              (break_expression
+                (label
+                  (identifier)))))))
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (match_expression
+                (call_expression
+                  (identifier)
+                  (arguments))
+                (match_block
+                  (match_arm
+                    (match_pattern)
+                    (break_expression)))))))))))
+
+==================
+Break before a control-flow body
+==================
+
+fn conditions() {
+    loop { if break { body(); } }
+    'a: loop { if break 'a { body(); } else { other(); } }
+    'a: loop { while break 'a { body(); } }
+    loop { if break check() { body(); } }
+    'a: loop { while break 'a check() { body(); } }
+    'a: loop { if flag || break 'a { body(); } }
+    'a: loop { if break 'a () {} {} }
+}
+
+---
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (if_expression
+                (break_expression)
+                (block
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (arguments)))))))))
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          (block
+            (expression_statement
+              (if_expression
+                (break_expression
+                  (label
+                    (identifier)))
+                (block
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (arguments))))
+                (else_clause
+                  (block
+                    (expression_statement
+                      (call_expression
+                        (identifier)
+                        (arguments))))))))))
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          (block
+            (expression_statement
+              (while_expression
+                (break_expression
+                  (label
+                    (identifier)))
+                (block
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (arguments)))))))))
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (if_expression
+                (break_expression
+                  (call_expression
+                    (identifier)
+                    (arguments)))
+                (block
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (arguments)))))))))
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          (block
+            (expression_statement
+              (while_expression
+                (break_expression
+                  (label
+                    (identifier))
+                  (call_expression
+                    (identifier)
+                    (arguments)))
+                (block
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (arguments)))))))))
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          (block
+            (expression_statement
+              (if_expression
+                (binary_expression
+                  (identifier)
+                  (break_expression
+                    (label
+                      (identifier))))
+                (block
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (arguments)))))))))
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          (block
+            (expression_statement
+              (if_expression
+                (break_expression
+                  (label
+                    (identifier))
+                  (unit_expression))
+                (block)))
+            (expression_statement
+              (block))))))))
+
+==================
+Comments before a control-flow body
+==================
+
+fn traced_conditions() {
+    loop { if break /* reason */ { body(); } }
+    'a: loop { while break 'a // reason
+        { body(); }
+    }
+    if return {} { body(); }
+}
+
+---
+
+(source_file
+  (function_item
+    (identifier)
+    (parameters)
+    (block
+      (expression_statement
+        (loop_expression
+          (block
+            (expression_statement
+              (if_expression
+                (break_expression
+                  (block_comment))
+                (block
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (arguments)))))))))
+      (expression_statement
+        (loop_expression
+          (label
+            (identifier))
+          (block
+            (expression_statement
+              (while_expression
+                (break_expression
+                  (label
+                    (identifier))
+                  (line_comment))
+                (block
+                  (expression_statement
+                    (call_expression
+                      (identifier)
+                      (arguments)))))))))
+      (expression_statement
+        (if_expression
+          (return_expression
+            (block))
+          (block
+            (expression_statement
+              (call_expression
+                (identifier)
+                (arguments)))))))))
